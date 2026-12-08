@@ -1,0 +1,31 @@
+# retro-re
+
+Tools for reverse engineering retro machines, shared by the projects
+that use them (as a git submodule, usually `ext/retro-re`).
+
+The method: a disassembly is annotated until it reads as source, and at
+every step it assembles back to the binary it came from, byte for byte.
+
+* [asl/](asl/): the assembler, the Macroassembler AS (asl), for every
+  CPU it knows: 8085, Z80, 6502 and many more. `asl/VERSION` pins its
+  version; `asl/build.sh` builds it from its upstream sources into a
+  cache shared by all projects, `~/.cache/retro-re/asl-<commit>`
+  (`RETRO_RE_CACHE` to change it): once per machine and version.
+* [py/](py/): Python tools.
+  * `asm.py`: assembles a source with asl: its blocks of bytes, at
+    their addresses, and its symbols.
+  * `roundtrip.py`: a source against the binary it should give, the
+    differing bytes listed. `python3 py/roundtrip.py SOURCE.asm BINARY
+    [BASE]`.
+  * `dis85.py`: a small 8085 disassembler, whose output asl reassembles.
+* [skills/](skills/README.md): instructions for an AI assistant doing
+  this work; brought from micral-p2, to be reworked.
+
+`make check` builds asl if needed and runs the tests (py/test_asm.py).
+
+A project uses it as a submodule:
+
+    git submodule add https://github.com/fstark/retro-re.git ext/retro-re
+
+and its Python finds the tools with `ext/retro-re/py` on `sys.path`;
+its Makefile runs `ext/retro-re/asl/build.sh` before assembling.
