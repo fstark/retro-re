@@ -1,8 +1,9 @@
 # Z80
 
 Used on: the Micral P2's and Olympia BOSS's boot ROMs (micral-p2), with
-z80asm then. The asl way below assembles the Portal ROM's annotated
-z80dasm output (Z80 syntax) to the ROM byte for byte.
+z80asm then. The way below gives the Wordplex 80-3's two Z80 ROMs
+(December 2026) from z80dasm 1.2.0 through asl, byte for byte, and the
+Portal ROM's annotated z80dasm output too.
 
 ## Assembling
 
@@ -16,21 +17,35 @@ they are; the include adds `defm` (a string) and `defs` (zero bytes).
 
 ## Disassembling: z80dasm
 
-    z80dasm -a -l -g ORIGIN -t [-b blocks.def] [-S symbols.sym] FILE.BIN -o OUT.asm
+retro-re builds it (`z80dasm/build.sh`, pinned in `z80dasm/VERSION`),
+and `py/disz80.py` runs it, adds the lines asl needs and checks the
+round trip:
+
+    python3 RETRO_RE/py/disz80.py FILE.BIN OUT.asm [--origin ADDR]
+            [--blocks blocks.def] [--symbols symbols.sym] [--plain]
+
+Its options, for running it by hand (`~/.cache/retro-re/z80dasm-<version>/bin/z80dasm`):
+
+    z80dasm -a -l -g ORIGIN -t [-b blocks.def] [-S symbols.sym -c] FILE.BIN -o OUT.asm
 
 * `-a` addresses and `-t` hex and ASCII in comments: for analysis; strip
   them before annotating (below).
 * `-l` labels for jump targets; `-g` the origin (0 for a boot ROM).
 * `-b` a blocks file, the code/data ranges:
 
-      ; name: start ADDR last ADDR type TYPE
-      reset: start 0x0000 last 0x0037 type code
-      msg:   start 0x0400 last 0x041f type bytedata
+      ; name: start ADDR end ADDR type TYPE
+      reset: start 0x0000 end 0x0038 type code
+      msg:   start 0x0400 end 0x0420 type bytedata
 
-  `start` and `last` inclusive; types `code`, `bytedata`, `worddata`,
-  `pointers`; `0x` hex. Keyword syntax, not columns.
-* `-S` a symbols file: `name: equ 0xADDR` (the colon is needed).
+  `end` is the address after the block (`last` the last byte, instead);
+  types `code`, `bytedata`, `worddata`, `pointers`; `0x` hex. Keyword
+  syntax, not columns.
+* `-S` a symbols file: `name: equ 0xADDR` (the colon is needed). A
+  symbol's comment is the `;` lines just before it, starting the line,
+  with no blank line between; `-c` carries them into the output (1.2.0).
   `z80dasm -g 0 -s sample.sym FILE.BIN` writes one to start from.
+* Undocumented instructions come out as `defb` with their name in a
+  comment (`-u` to have them as instructions).
 
 Before annotating, remove the hex dump comments (`;ADDR<tab>HEX<tab>ASCII`),
 keeping any comment after them:

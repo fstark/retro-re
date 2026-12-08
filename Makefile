@@ -1,4 +1,5 @@
-# make check: asl built if needed (asl/build.sh), then the tests.
+# make check: asl and z80dasm built if needed (their build.sh), then the
+# tests.
 
 PY ?= python3
 
@@ -6,4 +7,5 @@ PY ?= python3
 
 check:
 	asl/build.sh
+	z80dasm/build.sh
 	$(PY) py/test_asm.py

@@ -10,6 +10,7 @@ from dis85 import dis                       # noqa: E402
 from roundtrip import differences           # noqa: E402
 from format_asm import format_text          # noqa: E402
 import z80to8085                            # noqa: E402
+import disz80                               # noqa: E402
 
 
 def source(text):
@@ -68,17 +69,29 @@ start:  lxi     h,1234h
             [0xA9, 0x12, 0x8D, 0x20, 0xD0, 0x4C, 0x00, 0xC0]))])
 
     def test_8085_z80syntax(self):
-        # 8085 code in Z80 syntax, the 8085's own instructions too
+        # 8085 code in Z80 syntax: exclusive, or `jp` and `cp` are read
+        # as Intel's JP and CP (jump, call if positive)
         img = assembled("""
+        cpu     8085
+        z80syntax exclusive
+        include "z80dasm.inc"
+        org     0
+        ld      hl,(1234h)
+        defb    030h                    ; SIM
+        jp      0
+        cp      3
+""")
+        self.assertEqual(img.blocks, [(0, bytes(
+            [0x2A, 0x34, 0x12, 0x30, 0xC3, 0x00, 0x00, 0xFE, 0x03]))])
+        on = assembled("""
         cpu     8085
         z80syntax on
         org     0
-        ld      hl,(1234h)
-        sim
-        jp      nz,0
+        jp      0
+        cp      3
 """)
-        self.assertEqual(img.blocks, [(0, bytes(
-            [0x2A, 0x34, 0x12, 0x30, 0xC2, 0x00, 0x00]))])
+        self.assertEqual(on.blocks, [(0, bytes([0xF2, 0x00, 0x00,
+                                                0xF4, 0x03, 0x00]))])
 
     def test_phase(self):
         # code placed at one address, assembled for another (a ROM
@@ -211,6 +224,90 @@ there:  ex      de,hl
     def test_z80_only(self):
         with self.assertRaises(SystemExit):
             z80to8085.translate("        djnz    loop\n")
+
+
+class DisZ80(unittest.TestCase):
+    """z80dasm's output, through disz80.py, assembles back to the binary."""
+
+    def setUp(self):
+        self.dir = tempfile.mkdtemp()
+
+    def tearDown(self):
+        import shutil
+        shutil.rmtree(self.dir)
+
+    def binary(self, text):
+        img = assembled(text)
+        path = os.path.join(self.dir, "rom.bin")
+        end = max(a + len(d) for a, d in img.blocks)
+        with open(path, "wb") as f:
+            f.write(img.binary(0, end))
+        return path
+
+    def file(self, name, text):
+        path = os.path.join(self.dir, name)
+        with open(path, "w") as f:
+            f.write(text)
+        return path
+
+    def test_z80(self):
+        rom = self.binary("""
+        cpu     z80
+        org     0
+        di
+        ld      sp,8000h
+        im      2
+        ld      ix,msg
+loop:   ld      a,(ix+0)
+        or      a
+        jr      z,done
+        out     (10h),a
+        inc     ix
+        djnz    loop
+done:   halt
+msg:    db      "HELLO",0
+""")
+        out = os.path.join(self.dir, "rom.asm")
+        self.assertEqual(disz80.disassemble(rom, out), [])
+
+    def test_blocks_and_symbols(self):
+        rom = self.binary("""
+        cpu     z80
+        org     0
+        ld      hl,msg
+        jp      0
+msg:    db      "HELLO",0
+""")
+        blocks = self.file("rom.blocks",
+                           "code: start 0x0000 end 0x0006 type code\n"
+                           "msg: start 0x0006 end 0x000c type bytedata\n")
+        symbols = self.file("rom.sym", "; the text to show\n"
+                            "message: equ 0x0006\n")
+        out = os.path.join(self.dir, "rom.asm")
+        self.assertEqual(disz80.disassemble(rom, out, blocks=blocks,
+                                            symbols=symbols, plain=True), [])
+        with open(out) as f:
+            text = f.read()
+        self.assertIn("message", text)
+        self.assertIn("the text to show", text)
+        self.assertNotIn("ret", text.split("message")[-1].split("\n")[1])
+
+    def test_8085(self):
+        rom = self.binary("""
+        cpu     8085
+        org     0
+        mvi     a,0c0h
+        sim
+        lxi     sp,8000h
+        jmp     0
+""")
+        blocks = self.file("rom.blocks",
+                           "a: start 0x0000 end 0x0002 type code\n"
+                           "sim: start 0x0002 end 0x0003 type bytedata\n"
+                           "b: start 0x0003 end 0x0009 type code\n")
+        out = os.path.join(self.dir, "rom.asm")
+        self.assertEqual(disz80.disassemble(rom, out, blocks=blocks,
+                                            cpu="8085"), [])
 
 
 class Format(unittest.TestCase):
