@@ -30,15 +30,15 @@ every step it assembles back to the binary it came from, byte for byte.
   * `z80to8085.py`: 8085 code disassembled in Z80 syntax (z80dasm), to
     8085 mnemonics.
   * `format_asm.py`: aligns a source's comments.
+  * `check.py`: a project's sources against their binaries, every pair
+    its `roundtrip.txt` lists (a project's `make check`).
 * [skills/](skills/README.md): instructions for an AI assistant doing
-  this work: the method, a reference per CPU, the review.
+  this work: the method, a reference per CPU, the review, and preparing
+  a project (linked in `.claude/skills/`).
 
 `make check` builds asl and z80dasm if needed and runs the tests
 (py/test_asm.py).
 
-A project uses it as a submodule:
-
-    git submodule add https://github.com/fstark/retro-re.git ext/retro-re
-
-and its Python finds the tools with `ext/retro-re/py` on `sys.path`;
-its Makefile runs `ext/retro-re/asl/build.sh` before assembling.
+A project uses it as a submodule, `ext/retro-re`. The
+`retro-re-project` skill sets one up: in a session here, "prepare
+../PROJECT".

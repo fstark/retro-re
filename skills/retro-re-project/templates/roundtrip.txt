@@ -1,0 +1,5 @@
+# Every source against the binary it must assemble to (make check).
+# One pair a line, paths from here, the binary's base address (hex) if
+# not 0. Add a line as soon as a source exists.
+#
+# source            binary                    base

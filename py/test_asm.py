@@ -310,6 +310,40 @@ msg:    db      "HELLO",0
                                             cpu="8085"), [])
 
 
+class Check(unittest.TestCase):
+    """check.py: every pair of a project's roundtrip.txt."""
+
+    def test_pairs(self):
+        import subprocess
+        d = tempfile.mkdtemp()
+        try:
+            with open(os.path.join(d, "a.asm"), "w") as f:
+                f.write("        cpu     8085\n        org     0\n"
+                        "        mvi     a,1\n")
+            with open(os.path.join(d, "A.BIN"), "wb") as f:
+                f.write(bytes([0x3E, 0x01]))
+            with open(os.path.join(d, "B.BIN"), "wb") as f:
+                f.write(bytes([0x3E, 0x02]))
+            here = os.path.dirname(os.path.abspath(__file__))
+            run = lambda text: (open(os.path.join(d, "roundtrip.txt"), "w")
+                                .write(text), subprocess.run(
+                [sys.executable, os.path.join(here, "check.py"),
+                 os.path.join(d, "roundtrip.txt")],
+                capture_output=True, text=True))[1]
+            r = run("# none yet\n")
+            self.assertEqual(r.returncode, 0, r.stdout)
+            r = run("a.asm A.BIN\n")
+            self.assertEqual(r.returncode, 0, r.stdout)
+            r = run("a.asm A.BIN\na.asm B.BIN   # wrong\n")
+            self.assertEqual(r.returncode, 1)
+            self.assertIn("first at 0001", r.stdout)
+            r = run("b.asm B.BIN\n")
+            self.assertIn("missing b.asm", r.stdout)
+        finally:
+            import shutil
+            shutil.rmtree(d)
+
+
 class Format(unittest.TestCase):
     def test_bytes_unchanged(self):
         text = """        cpu     8085

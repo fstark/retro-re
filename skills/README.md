@@ -12,6 +12,10 @@ is one skill.
   [6502](retro-reverse-engineering/cpu-6502.md).
 * [disassembly-review](disassembly-review/SKILL.md): every comment of an
   annotated disassembly checked against its code.
+* [retro-re-project](retro-re-project/SKILL.md): prepares a machine's
+  repository for this work: retro-re as a submodule, the two skills
+  above linked, `make check` round-tripping every source, CLAUDE.md and
+  README.md (from its templates/). Setting up only.
 
 They come from four Z80 skills written for micral-p2 (May 2026), which
 produced the Micral P2's and the Micral Portal's annotated boot ROMs.
@@ -21,6 +25,6 @@ them, had about 50 wrong comments, found when each was traced against
 the code. Hence the evidence rules (trace before writing; known, seen,
 guess) and the review by a separate agent.
 
-To use them in a project with Claude Code, link or copy a skill's
-folder into the project's `.claude/skills/` (or `~/.claude/skills/` for
-every project).
+retro-re links all three in its own `.claude/skills/`: a session opened
+here can prepare a project ("prepare ../wordplex"). A prepared project
+links the two working skills from its `ext/retro-re`.
