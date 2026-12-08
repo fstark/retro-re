@@ -11,6 +11,8 @@ every step it assembles back to the binary it came from, byte for byte.
   version; `asl/build.sh` builds it from its upstream sources into a
   cache shared by all projects, `~/.cache/retro-re/asl-<commit>`
   (`RETRO_RE_CACHE` to change it): once per machine and version.
+  `asl/compat/`: includes that let asl assemble a disassembler's output
+  as it is (z80dasm, da65).
 * [py/](py/): Python tools.
   * `asm.py`: assembles a source with asl: its blocks of bytes, at
     their addresses, and its symbols.
@@ -18,8 +20,11 @@ every step it assembles back to the binary it came from, byte for byte.
     differing bytes listed. `python3 py/roundtrip.py SOURCE.asm BINARY
     [BASE]`.
   * `dis85.py`: a small 8085 disassembler, whose output asl reassembles.
+  * `z80to8085.py`: 8085 code disassembled in Z80 syntax (z80dasm), to
+    8085 mnemonics.
+  * `format_asm.py`: aligns a source's comments.
 * [skills/](skills/README.md): instructions for an AI assistant doing
-  this work; brought from micral-p2, to be reworked.
+  this work: the method, a reference per CPU, the review.
 
 `make check` builds asl if needed and runs the tests (py/test_asm.py).
 

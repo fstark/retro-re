@@ -9,7 +9,9 @@
 
 Code comes from asl's .p file, symbols from its map file (-g map). asl
 is the one retro-re builds (asl/build.sh) in the shared cache, at the
-version asl/VERSION pins; RETRO_RE_ASL names another.
+version asl/VERSION pins; RETRO_RE_ASL names another. retro-re's
+asl/compat is always on the include path, last: `include "z80dasm.inc"`
+works anywhere.
 """
 import os
 import shutil
@@ -20,6 +22,7 @@ from dataclasses import dataclass, field
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 BUILD = os.path.join(ROOT, "asl", "build.sh")
+COMPAT = os.path.join(ROOT, "asl", "compat")   # always on the include path
 
 
 def _asl():
@@ -103,7 +106,8 @@ def assemble(src, include_dirs=()):
         base = os.path.join(tmp, "out")
         shutil.copyfile(src, base + ".asm")
         cmd = [ASL, "-q", "-L", "-g", "map", "-olist", base + ".lst"]
-        for k, d in enumerate((os.path.dirname(src),) + tuple(include_dirs)):
+        dirs = (os.path.dirname(src),) + tuple(include_dirs) + (COMPAT,)
+        for k, d in enumerate(dirs):
             os.symlink(os.path.abspath(d), os.path.join(tmp, "i%d" % k))
             cmd += ["-i", "i%d" % k]
         r = subprocess.run(cmd + [base + ".asm"], capture_output=True, text=True, cwd=tmp)

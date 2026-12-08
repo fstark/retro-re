@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Format Z80 assembly comments.
+"""Align an assembly source's comments (any CPU, asl syntax).
 
-Usage: python3 format_asm.py <input.asm> <output.asm>
+Usage: python3 py/format_asm.py <input.asm> <output.asm>
 
 1. Aligns inline ; comments (on code/data lines) to COMMENT_COL.
 2. Indents standalone comment lines (single-tab indent, not block
@@ -26,8 +26,19 @@ def visual_width(s):
     return col
 
 def find_inline_comment(line):
-    # In Z80 assembly, ; is always a comment delimiter (never inside operands)
-    return line.find(';')
+    """The comment's `;`, not one inside a string or character literal."""
+    quote = None
+    for i, ch in enumerate(line):
+        if quote:
+            if ch == quote:
+                quote = None
+        elif ch == "'" and line[max(0, i - 2):i].lower() == 'af':
+            continue                    # Z80's af', not a quote
+        elif ch in ('"', "'"):
+            quote = ch
+        elif ch == ';':
+            return i
+    return -1
 
 def format_equ(line):
     """Align 'equ' keyword to EQU_COL on label:equ lines."""
@@ -63,16 +74,20 @@ def format_line(line, in_block):
     pad = max(1, COMMENT_COL - w)
     return code + ' ' * pad + comment
 
-with open(sys.argv[1]) as f:
-    lines = f.readlines()
+def format_text(text):
+    in_block = False
+    result = []
+    for line in text.splitlines():
+        if re.match(r'^; ={4,}', line.strip()):
+            in_block = not in_block
+        result.append(format_line(line, in_block))
+    return '\n'.join(result) + '\n'
 
-in_block = False
-result = []
-for line in lines:
-    stripped = line.strip()
-    if re.match(r'^; ={4,}', stripped):
-        in_block = not in_block
-    result.append(format_line(line, in_block))
 
-with open(sys.argv[2], 'w') as f:
-    f.write('\n'.join(result) + '\n')
+if __name__ == '__main__':
+    if len(sys.argv) != 3:
+        sys.exit(__doc__.split('\n\n')[1])
+    with open(sys.argv[1]) as f:
+        text = f.read()
+    with open(sys.argv[2], 'w') as f:
+        f.write(format_text(text))
